@@ -1,6 +1,6 @@
 {
   "name": "natural",
-  "version": "0.1.8",
+  "version": "0.1.10",
   "description": "Send and request money, manage agents, and check balances on Natural through its hosted OAuth MCP server.",
   "author": {
     "name": "Natural",
@@ -75,7 +75,7 @@
         "commerce_description": "Natural can initiate payments, request payments, transfer funds, and support merchant card collection through the connected Natural account. Wallet actions can move real money. Card checkout tools return a Natural-hosted payment link for the payer. Available payment products depend on account permissions and enabled features."
       },
       "publication": {
-        "release_notes": "Add explicit CIMD OAuth configuration, a shorter listing subtitle, public support and legal links, and draft review cases for OpenAI submission. Keep the existing Natural connector icon and production MCP endpoint."
+        "release_notes": "Align the OpenAI listing with Natural's Payments & Banking for Agents messaging. Update the subtitle and description without changing the MCP connection or tools."
       }
     }
   },
@@ -83,8 +83,8 @@
   "interface": {
     "displayName": "Natural",
     "developerName": "Natural",
-    "shortDescription": "Send and request money",
-    "longDescription": "Connect your Natural account to check wallet balances, review transactions, send and request payments, and manage agents and customer connections. Natural uses OAuth to request access to your account. Available actions depend on the permissions you approve and the features enabled for your account. Payment actions can move real money.",
+    "shortDescription": "Payments & Banking for Agents",
+    "longDescription": "Use Natural to send and request payments, issue and process cards, and more. Natural is the agentic payments platform powering frictionless money movement between agents, businesses, and consumers.",
     "category": "Finance",
     "capabilities": [
       "Read",
