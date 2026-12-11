@@ -2,7 +2,19 @@
   "mcpServers": {
     "natural": {
       "type": "http",
-      "url": "https://mcp.natural.com"
+      "url": "https://mcp.natural.com",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.natural.com/oauth/authorize",
+            "tokenUrl": "https://api.natural.com/oauth/token",
+            "client": {
+              "mode": "cimd"
+            }
+          }
+        }
+      }
     }
   }
 }
