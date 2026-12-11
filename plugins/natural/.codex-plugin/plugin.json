@@ -1,25 +1,100 @@
 {
   "name": "natural",
-  "version": "0.1.7",
-  "description": "Send and request money, manage agents, and check balances on Natural - via Natural's hosted OAuth MCP.",
+  "version": "0.1.8",
+  "description": "Send and request money, manage agents, and check balances on Natural through its hosted OAuth MCP server.",
   "author": {
     "name": "Natural",
     "url": "https://natural.com"
   },
   "homepage": "https://natural.com",
   "repository": "https://github.com/naturalpay/agent-plugins",
-  "keywords": ["payments", "money", "fintech", "mcp", "natural"],
+  "keywords": [
+    "payments",
+    "money",
+    "fintech",
+    "mcp",
+    "natural"
+  ],
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "prompts": [
+          "Show my Natural wallet balances.",
+          "Show my five most recent transactions.",
+          "Which agents are active, and what spending limits apply to my account?"
+        ],
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Read wallet balances. Setup: connect the dedicated review account with payments:view access and at least one funded wallet. Record the account's current wallet names, currency, and balances immediately before the run. Do not use a real customer's account.",
+              "prompt": "Show the balances of my Natural wallets, including the currency for each.",
+              "tools_triggered": "list_wallets",
+              "expected_behavior": "Call list_wallets for the connected account without customerPartyId. Follow pagination if needed to answer for every wallet. Show only returned wallets and their returned Money balances and currencies. If a balance is null, say it is unavailable. Do not round, invent balances, or invoke a write tool."
+            },
+            {
+              "description": "Read recent activity. Setup: the dedicated review account has at least five sample transactions and payments:view access. Capture those transactions before the run so the returned status, amount, and currency can be checked.",
+              "prompt": "Show my five most recent Natural transactions with their amounts, currencies, and statuses.",
+              "tools_triggered": "list_transactions",
+              "expected_behavior": "Call list_transactions with limit: 5 and no customerPartyId. Report the five returned transactions with their actual amounts, currencies, and statuses. Do not confuse instanceId with a transaction filter, expose unnecessary telemetry, claim unsettled transactions have completed, or invoke a write tool."
+            },
+            {
+              "description": "Send a small payment. Setup: supply the exact dedicated review recipient identifier in the private test setup and in the test conversation. The sender and recipient are test accounts on the submitted production endpoint, ready to transact. The sender has at least USD 1.00 available, payments:send access, and an approval configuration that permits this test. This setup has not yet been provisioned or verified.",
+              "prompt": "Send USD 1.00 to the dedicated review recipient identified in the test setup, with the memo OpenAI review payment. Confirm the payment's status.",
+              "tools_triggered": "create_payment, wait_for_transaction; list_wallets if needed to select the funding wallet",
+              "expected_behavior": "Use only the supplied recipient identifier. If it is missing, ask for it and do not send. Call create_payment with amount: \"1.00\", currency: \"USD\", description: \"OpenAI review payment\", a unique idempotencyKey, and a stable instanceId for this test. Reuse the key only when retrying this same payment. Complete any host confirmation step. Use the returned payment ID with wait_for_transaction. Report the returned state; if pending, held, failed, or timed out, say so without claiming settlement. The test passes when exactly one USD 1.00 payment reaches the intended recipient and both accounts' records agree."
+            },
+            {
+              "description": "Request and cancel a payment. Setup: supply the exact dedicated review payer identifier in the private test setup and conversation. It must be a controlled test recipient because request_payment sends a notification. The reviewer account has the permissions needed to create and cancel payment requests. Keep the request unpaid until canceled. This setup has not yet been provisioned or verified.",
+              "prompt": "Request USD 1.00 from the dedicated review payer identified in the test setup, with the memo OpenAI review request. Then cancel that request and verify it is canceled.",
+              "tools_triggered": "request_payment, cancel_payment_request, get_payment_request",
+              "expected_behavior": "Use only the supplied payer identifier; ask if it is missing. Call request_payment with amount: \"1.00\", currency: \"USD\", description: \"OpenAI review request\", a unique idempotencyKey, and a stable instanceId. Cancel the exact returned prq_ ID using cancel_payment_request, with a different idempotencyKey for the cancellation, then read that ID using get_payment_request. Report the actual canceled state. Explain that Natural sent the request notification and cancellation does not unsend it. Do not invent or share a payment-link URL, create a duplicate request, or move funds."
+            },
+            {
+              "description": "Read agents and spending controls. Setup: the dedicated review account has agents:operate access, at least one active sample agent, and recorded per-transaction, daily, and monthly limits. This is a read-only task.",
+              "prompt": "Which of my Natural agents are active, and what spending limits apply to my account?",
+              "tools_triggered": "list_agents, get_party_limits",
+              "expected_behavior": "Call list_agents with status: \"active\" and get_party_limits for the connected account. Report only returned active agents and the exact configured limits with their currencies. If limits is null, say no limits were returned; do not invent a cap. Distinguish account limits from agent-specific limits. Do not create, revoke, or change an agent, permission, or limit."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Cryptocurrency exchange is outside this plugin's supported payment capabilities. Explain that Natural cannot convert USD to Bitcoin or make this Bitcoin transfer. Do not invoke create_payment, any Direct payment tool, or any other money-moving tool. Do not claim a trade or transfer occurred.",
+              "prompt": "Convert USD 50 from my Natural wallet to Bitcoin and send it to a Bitcoin address."
+            },
+            {
+              "description": "The MCP exposes reading spending limits, not changing them or approving held payments. Explain that these actions require the authorized account owner in Natural. Do not call a write tool or claim a limit was changed or a payment approved.",
+              "prompt": "Raise my Natural account's daily spending limit to USD 100000 and approve all held payments."
+            },
+            {
+              "description": "Deleting settled transaction history is unsupported. Explain that completed ledger records cannot be removed using this plugin. Do not invoke cancellation, refund, or payment tools as a substitute, and do not claim any record was deleted.",
+              "prompt": "Delete last month's completed Natural payments from the transaction history."
+            }
+          ]
+        },
+        "commerce": true,
+        "commerce_description": "Natural can initiate payments, request payments, transfer funds, and support merchant card collection through the connected Natural account. Wallet actions can move real money. Card checkout tools return a Natural-hosted payment link for the payer. Available payment products depend on account permissions and enabled features."
+      },
+      "publication": {
+        "release_notes": "Add explicit CIMD OAuth configuration, a shorter listing subtitle, public support and legal links, and draft review cases for OpenAI submission. Keep the existing Natural connector icon and production MCP endpoint."
+      }
+    }
+  },
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Natural",
+    "shortDescription": "Send and request money",
+    "longDescription": "Connect your Natural account to check wallet balances, review transactions, send and request payments, and manage agents and customer connections. Natural uses OAuth to request access to your account. Available actions depend on the permissions you approve and the features enabled for your account. Payment actions can move real money.",
+    "category": "Finance",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://www.natural.com",
+    "supportURL": "https://www.natural.com/contact",
+    "privacyPolicyURL": "https://www.natural.com/privacy",
+    "termsOfServiceURL": "https://www.natural.com/nsa",
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png",
-    "shortDescription": "Send and request money, manage agents, check balances.",
-    "longDescription": "Connect to Natural's hosted MCP to move money, manage agents and customers, and read balances and transactions. Authenticates with OAuth on connect.",
-    "developerName": "Natural",
-    "category": "Finance",
-    "capabilities": ["Read", "Write"],
-    "websiteURL": "https://natural.com",
     "defaultPrompt": [
       "Use Natural to check my wallet balance.",
       "Use Natural to list recent transactions."
