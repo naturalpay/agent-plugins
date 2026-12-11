@@ -82,6 +82,7 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Natural",
+    "developerName": "Natural",
     "shortDescription": "Send and request money",
     "longDescription": "Connect your Natural account to check wallet balances, review transactions, send and request payments, and manage agents and customer connections. Natural uses OAuth to request access to your account. Available actions depend on the permissions you approve and the features enabled for your account. Payment actions can move real money.",
     "category": "Finance",
