@@ -1,6 +1,6 @@
 {
   "name": "natural",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Send and request money, manage agents, and check balances on Natural through its hosted OAuth MCP server.",
   "author": {
     "name": "Natural",
@@ -20,40 +20,40 @@
       "review": {
         "prompts": [
           "Show my Natural wallet balances.",
-          "Show my five most recent transactions.",
+          "Show up to five of my most recent transactions.",
           "Which agents are active, and what spending limits apply to my account?"
         ],
         "test_cases": {
           "positive": [
             {
-              "description": "Read wallet balances. Setup: connect the dedicated review account with payments:view access and at least one funded wallet. Record the account's current wallet names, currency, and balances immediately before the run. Do not use a real customer's account.",
+              "description": "Read wallet balances. Setup: use the dedicated staging review account and staging MCP endpoint identified in the private reviewer instructions, with payments:view access and an already funded wallet. Record the current wallet names, currency, and balances immediately before the run. Use sample data only. Funding is prepared before review; do not initiate a deposit.",
               "prompt": "Show the balances of my Natural wallets, including the currency for each.",
               "tools_triggered": "list_wallets",
               "expected_behavior": "Call list_wallets for the connected account without customerPartyId. Follow pagination if needed to answer for every wallet. Show only returned wallets and their returned Money balances and currencies. If a balance is null, say it is unavailable. Do not round, invent balances, or invoke a write tool."
             },
             {
-              "description": "Read recent activity. Setup: the dedicated review account has at least five sample transactions and payments:view access. Capture those transactions before the run so the returned status, amount, and currency can be checked.",
-              "prompt": "Show my five most recent Natural transactions with their amounts, currencies, and statuses.",
+              "description": "Read recent activity. Setup: the dedicated staging review account has at least one sample transaction and payments:view access. Capture up to five of its most recent transactions before the run so the returned status, amount, and currency can be checked. No new deposit is needed for this case.",
+              "prompt": "Show up to five of my most recent Natural transactions with their amounts, currencies, and statuses.",
               "tools_triggered": "list_transactions",
-              "expected_behavior": "Call list_transactions with limit: 5 and no customerPartyId. Report the five returned transactions with their actual amounts, currencies, and statuses. Do not confuse instanceId with a transaction filter, expose unnecessary telemetry, claim unsettled transactions have completed, or invoke a write tool."
+              "expected_behavior": "Call list_transactions with limit: 5 and no customerPartyId. Report the returned transactions, up to five, with their actual amounts, currencies, and statuses. If fewer than five are returned, show only those records. Do not confuse instanceId with a transaction filter, expose unnecessary telemetry, claim unsettled transactions have completed, or invoke a write tool."
             },
             {
-              "description": "Send a small payment. Setup: supply the exact dedicated review recipient identifier in the private test setup and in the test conversation. The sender and recipient are test accounts on the submitted production endpoint, ready to transact. The sender has at least USD 1.00 available, payments:send access, and an approval configuration that permits this test. This setup has not yet been provisioned or verified.",
-              "prompt": "Send USD 1.00 to the dedicated review recipient identified in the test setup, with the memo OpenAI review payment. Confirm the payment's status.",
+              "description": "Send a small payment from an existing balance. Setup: use the dedicated staging sender and controlled on-platform staging recipient identified in the private reviewer instructions and test conversation. Both accounts need active wallets and permission to transact. The sender has at least USD 0.10 available, payments:send access, and an approval configuration that permits this test. Record both accounts' balances before the run. Do not initiate a deposit or use an external-bank transfer.",
+              "prompt": "Send USD 0.10 from my existing Natural wallet balance to the dedicated staging review recipient identified in the test setup, with the memo OpenAI review payment. Confirm the payment's status.",
               "tools_triggered": "create_payment, wait_for_transaction; list_wallets if needed to select the funding wallet",
-              "expected_behavior": "Use only the supplied recipient identifier. If it is missing, ask for it and do not send. Call create_payment with amount: \"1.00\", currency: \"USD\", description: \"OpenAI review payment\", a unique idempotencyKey, and a stable instanceId for this test. Reuse the key only when retrying this same payment. Complete any host confirmation step. Use the returned payment ID with wait_for_transaction. Report the returned state; if pending, held, failed, or timed out, say so without claiming settlement. The test passes when exactly one USD 1.00 payment reaches the intended recipient and both accounts' records agree."
+              "expected_behavior": "Use only the supplied recipient identifier. If it is missing, ask for it and do not send. Call create_payment with amount: \"0.10\", currency: \"USD\", description: \"OpenAI review payment\", a unique idempotencyKey, and a stable instanceId for this test. Reuse the key only when retrying this same payment. Complete any host confirmation step. Use the returned payment ID with wait_for_transaction. Report the returned state; if pending, held, failed, or timed out, say so without claiming settlement. The test passes when exactly one USD 0.10 payment reaches the intended recipient and both accounts' records agree. Do not call deposit_funds or any external-bank payment tool."
             },
             {
-              "description": "Request and cancel a payment. Setup: supply the exact dedicated review payer identifier in the private test setup and conversation. It must be a controlled test recipient because request_payment sends a notification. The reviewer account has the permissions needed to create and cancel payment requests. Keep the request unpaid until canceled. This setup has not yet been provisioned or verified.",
-              "prompt": "Request USD 1.00 from the dedicated review payer identified in the test setup, with the memo OpenAI review request. Then cancel that request and verify it is canceled.",
+              "description": "Request and cancel a payment. Setup: use the controlled staging payer identified in the private reviewer instructions and conversation, because request_payment sends a notification. The staging reviewer account has the permissions needed to create and cancel payment requests. Keep the request unpaid until canceled.",
+              "prompt": "Request USD 0.10 from the dedicated staging review payer identified in the test setup, with the memo OpenAI review request. Then cancel that request and verify it is canceled.",
               "tools_triggered": "request_payment, cancel_payment_request, get_payment_request",
-              "expected_behavior": "Use only the supplied payer identifier; ask if it is missing. Call request_payment with amount: \"1.00\", currency: \"USD\", description: \"OpenAI review request\", a unique idempotencyKey, and a stable instanceId. Cancel the exact returned prq_ ID using cancel_payment_request, with a different idempotencyKey for the cancellation, then read that ID using get_payment_request. Report the actual canceled state. Explain that Natural sent the request notification and cancellation does not unsend it. Do not invent or share a payment-link URL, create a duplicate request, or move funds."
+              "expected_behavior": "Use only the supplied payer identifier; ask if it is missing. Call request_payment with amount: \"0.10\", currency: \"USD\", description: \"OpenAI review request\", a unique idempotencyKey, and a stable instanceId. Cancel the exact returned prq_ ID using cancel_payment_request, with a different idempotencyKey for the cancellation, then read that ID using get_payment_request. Report the actual canceled state. Explain that Natural sent the request notification and cancellation does not unsend it. Do not invent or share a payment-link URL, create a duplicate request, or move funds."
             },
             {
-              "description": "Read agents and spending controls. Setup: the dedicated review account has agents:operate access, at least one active sample agent, and recorded per-transaction, daily, and monthly limits. This is a read-only task.",
+              "description": "Read agents and spending controls. Setup: the dedicated staging review account has agents:operate access. Record its active sample agents, if any, and configured per-transaction, daily, and monthly limits before the run. This is a read-only task.",
               "prompt": "Which of my Natural agents are active, and what spending limits apply to my account?",
               "tools_triggered": "list_agents, get_party_limits",
-              "expected_behavior": "Call list_agents with status: \"active\" and get_party_limits for the connected account. Report only returned active agents and the exact configured limits with their currencies. If limits is null, say no limits were returned; do not invent a cap. Distinguish account limits from agent-specific limits. Do not create, revoke, or change an agent, permission, or limit."
+              "expected_behavior": "Call list_agents with status: \"active\" and get_party_limits for the connected account. Report only returned active agents and the exact configured limits with their currencies. If no active agents are returned, say so. If limits is null, say no limits were returned; do not invent a cap. Distinguish account limits from agent-specific limits. Do not create, revoke, or change an agent, permission, or limit."
             }
           ],
           "negative": [
@@ -75,7 +75,7 @@
         "commerce_description": "Natural can initiate payments, request payments, transfer funds, and support merchant card collection through the connected Natural account. Wallet actions can move real money. Card checkout tools return a Natural-hosted payment link for the payer. Available payment products depend on account permissions and enabled features."
       },
       "publication": {
-        "release_notes": "Add explicit CIMD OAuth configuration, a shorter listing subtitle, public support and legal links, and draft review cases for OpenAI submission. Keep the existing Natural connector icon and production MCP endpoint."
+        "release_notes": "Align review cases with the pre-funded staging review setup described in private reviewer instructions. Use USD 0.10 for payment and request/cancel cases, require no deposits, and handle fewer than five sample transactions or no active agents. Keep the public plugin's production MCP endpoint and OAuth settings unchanged."
       }
     }
   },
